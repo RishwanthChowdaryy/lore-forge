@@ -33,23 +33,23 @@ for message in st.session_state.messages:
 
 # 6. Listen for new user input
 if prompt := st.chat_input("Enter your story prompt here..."):
-    # Check if the user entered an API key
-    if not user_api_key:
-        st.error("Please enter your Groq API Key in the sidebar to continue!")
+    # Try to get the key from Streamlit Secrets first; fallback to sidebar input
+    api_key = st.secrets.get("GROQ_API_KEY", user_api_key)
+
+    if not api_key:
+        st.error("Please enter your Groq API Key in the sidebar or set up Secrets!")
         st.stop()
 
-    # Display user's prompt on screen
+    # Display user message
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # Call the free Groq AI model to generate the story
-    # Try to get the API key from Streamlit Secrets first; if not found, use the sidebar input
-api_key = st.secrets.get("GROQ_API_KEY", user_api_key)
-
-client = Groq(api_key=api_key)
+    # Initialize Groq client
+    client = Groq(api_key=api_key)
     full_conversation = [{"role": "system", "content": SYSTEM_INSTRUCTIONS}] + st.session_state.messages
 
+    # Generate response from AI
     with st.chat_message("assistant"):
         with st.spinner("Forging your story..."):
             response = client.chat.completions.create(
@@ -60,5 +60,5 @@ client = Groq(api_key=api_key)
             ai_story = response.choices[0].message.content
             st.markdown(ai_story)
 
-    # Save AI response into history
+    # Save AI response into session history
     st.session_state.messages.append({"role": "assistant", "content": ai_story})
