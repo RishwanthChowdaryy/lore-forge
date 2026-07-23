@@ -44,7 +44,10 @@ if prompt := st.chat_input("Enter your story prompt here..."):
         st.markdown(prompt)
 
     # Call the free Groq AI model to generate the story
-    client = Groq(api_key=user_api_key)
+    # Try to get the API key from Streamlit Secrets first; if not found, use the sidebar input
+api_key = st.secrets.get("GROQ_API_KEY", user_api_key)
+
+client = Groq(api_key=api_key)
     full_conversation = [{"role": "system", "content": SYSTEM_INSTRUCTIONS}] + st.session_state.messages
 
     with st.chat_message("assistant"):
